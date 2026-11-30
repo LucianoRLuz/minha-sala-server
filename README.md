@@ -87,6 +87,22 @@ A turma deve existir e o horário de fim deve ser posterior ao início. A aula �
 
 Use o campo opcional `recursoObrigatorio` para informar um único recurso, por exemplo `"recursoObrigatorio": "Computador"`. Ao registrar uma nova ocupação para a aula, a API retorna HTTP 400 se a sala não oferece esse recurso. A quantidade informada no cadastro da sala não é comparada ao número de alunos nessa validação.
 
+## API de notebooks
+
+| Método | Rota | Resultado |
+| --- | --- | --- |
+| GET | `/notebooks` | Lista de notebooks cadastrados (200) |
+| GET | `/notebooks/{id}` | Consulta por ID (200) |
+| POST | `/notebooks` | Cadastro (201 e cabeçalho Location) |
+
+Corpo para cadastrar:
+
+```json
+{"numero": 12}
+```
+
+O número de identificação é obrigatório e deve ser positivo. Dados inválidos retornam 400; IDs inexistentes retornam 404. Um número já cadastrado retorna 409.
+
 ## Desenvolvimento
 
 Use o JDK 25 com `JAVA_HOME` configurado. Para o PostgreSQL, também é necessário ter o Docker em execução com o Docker Compose disponível (`docker compose version`). Execute os comandos a partir da raiz do repositório.
