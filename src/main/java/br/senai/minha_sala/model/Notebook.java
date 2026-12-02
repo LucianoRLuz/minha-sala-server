@@ -2,6 +2,8 @@ package br.senai.minha_sala.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -28,4 +30,9 @@ public class Notebook {
     @Positive(message = "O número do notebook deve ser maior que zero")
     @Column(nullable = false, unique = true)
     private Integer numero;
+
+    @NotNull(message = "O status do notebook deve ser informado")
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private StatusNotebook status;
 }
