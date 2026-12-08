@@ -92,8 +92,10 @@ Use o campo opcional `recursoObrigatorio` para informar um único recurso, por e
 | Método | Rota | Resultado |
 | --- | --- | --- |
 | GET | `/notebooks` | Lista de notebooks cadastrados (200) |
+| GET | `/notebooks?status=OPERACIONAL` | Lista só os notebooks no status informado (200) |
 | GET | `/notebooks/{id}` | Consulta por ID (200) |
 | POST | `/notebooks` | Cadastro (201 e cabeçalho Location) |
+| PATCH | `/notebooks/{id}/status` | Altera o status do notebook (200) |
 
 Corpo para cadastrar:
 
@@ -102,6 +104,14 @@ Corpo para cadastrar:
 ```
 
 O número de identificação é obrigatório e deve ser positivo. Dados inválidos retornam 400; IDs inexistentes retornam 404. Um número já cadastrado retorna 409.
+
+Todo notebook novo começa como `OPERACIONAL`. Os status possíveis são `OPERACIONAL`, `EM_MANUTENCAO` e `BAIXADO`. Para alterar:
+
+```json
+{"status": "EM_MANUTENCAO"}
+```
+
+Use `GET /notebooks?status=OPERACIONAL` para obter apenas as unidades que podem ser oferecidas em uma nova reserva. Status ausente ou inválido retorna 400.
 
 ## Desenvolvimento
 

@@ -1,4 +1,6 @@
 package br.senai.minha_sala.dto;
 
-public record NotebookResponse(Long id, Integer numero) {
+import br.senai.minha_sala.model.StatusNotebook;
+
+public record NotebookResponse(Long id, Integer numero, StatusNotebook status) {
 }
