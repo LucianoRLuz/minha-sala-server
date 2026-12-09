@@ -1,11 +1,14 @@
 package br.senai.minha_sala.dto;
 
 import br.senai.minha_sala.model.StatusPedido;
+import java.time.LocalDateTime;
 
 public record PedidoSalaResponse(
         Long id,
         Long aulaId,
         String solicitante,
         String necessidade,
-        StatusPedido status
+        StatusPedido status,
+        LocalDateTime recebidoEm,
+        LocalDateTime registradoEm
 ) {}

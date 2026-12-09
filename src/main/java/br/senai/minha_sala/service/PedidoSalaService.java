@@ -9,6 +9,7 @@ import br.senai.minha_sala.model.StatusPedido;
 import br.senai.minha_sala.repository.AulaRepository;
 import br.senai.minha_sala.repository.PedidoSalaRepository;
 import br.senai.minha_sala.service.SalaService;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -48,7 +49,11 @@ public class PedidoSalaService {
     public PedidoSalaResponse criar(PedidoSalaRequest dados) {
         var aula = aulaRepository.findById(dados.aulaId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aula não encontrada"));
-        PedidoSala pedido = new PedidoSala(null, aula, dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE);
+        // O momento da digitação é sempre do servidor; o recebimento original vem do e-mail, se informado.
+        LocalDateTime registradoEm = LocalDateTime.now();
+        LocalDateTime recebidoEm = dados.recebidoEm() != null ? dados.recebidoEm() : registradoEm;
+        PedidoSala pedido = new PedidoSala(null, aula, dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE,
+                recebidoEm, registradoEm);
         return toResponse(pedidoSalaRepository.save(pedido));
     }
 
@@ -67,7 +72,7 @@ public class PedidoSalaService {
 
     private PedidoSalaResponse toResponse(PedidoSala pedido) {
         return new PedidoSalaResponse(pedido.getId(), pedido.getAula().getId(), pedido.getSolicitante(),
-                pedido.getNecessidade(), pedido.getStatus());
+                pedido.getNecessidade(), pedido.getStatus(), pedido.getRecebidoEm(), pedido.getRegistradoEm());
     }
 
     private PedidoSalaPendenteResponse toPendenteResponse(PedidoSala pedido) {
@@ -75,6 +80,6 @@ public class PedidoSalaService {
         AulaResponse aulaResponse = new AulaResponse(aula.getId(), aula.getTurma().getId(), aula.getDocente(),
                 aula.getData(), aula.getInicio(), aula.getFim(), aula.getRecursoObrigatorio());
         return new PedidoSalaPendenteResponse(pedido.getId(), aulaResponse, pedido.getSolicitante(),
-                pedido.getNecessidade(), pedido.getStatus());
+                pedido.getNecessidade(), pedido.getStatus(), pedido.getRecebidoEm(), pedido.getRegistradoEm());
     }
 }
