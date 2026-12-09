@@ -113,6 +113,24 @@ Todo notebook novo começa como `OPERACIONAL`. Os status possíveis são `OPERAC
 
 Use `GET /notebooks?status=OPERACIONAL` para obter apenas as unidades que podem ser oferecidas em uma nova reserva. Status ausente ou inválido retorna 400.
 
+## Prazo semanal dos pedidos de sala
+
+Os pedidos de sala de uma semana (segunda a domingo) devem chegar até o dia e o horário configurados na semana anterior, no fuso da unidade. A regra inicial é quinta-feira, 18:00, `America/Fortaleza`.
+
+| Método | Rota | Resultado |
+| --- | --- | --- |
+| GET | `/prazo-pedidos-sala` | Regra em vigor (200) |
+| PUT | `/prazo-pedidos-sala` | Define nova regra (200) |
+| GET | `/prazo-pedidos-sala/historico` | Regras já usadas, da mais recente para a mais antiga (200) |
+
+```json
+{"diaSemana": "FRIDAY", "horarioLimite": "12:00", "fuso": "America/Fortaleza"}
+```
+
+`diaSemana` usa os nomes em inglês (`MONDAY` a `SUNDAY`) e `fuso` deve ser um identificador IANA válido; dados inválidos retornam 400. Alterar a regra não muda as anteriores: cria uma nova, que vale para os pedidos registrados a partir daí.
+
+Pedidos recebidos depois do limite continuam sendo aceitos (201). Eles voltam com `tardio: true`, e todo pedido informa `regraPrazoId` e `prazoLimite`, a regra e o limite usados na classificação. Um pedido recebido exatamente no limite está no prazo. Quando `recebidoEm` não é informado, vale o momento do registro no fuso da unidade.
+
 ## Desenvolvimento
 
 Use o JDK 25 com `JAVA_HOME` configurado. Para o PostgreSQL, também é necessário ter o Docker em execução com o Docker Compose disponível (`docker compose version`). Execute os comandos a partir da raiz do repositório.

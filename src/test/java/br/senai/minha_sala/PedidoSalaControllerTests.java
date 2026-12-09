@@ -13,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -31,6 +32,9 @@ class PedidoSalaControllerTests {
 
     @Autowired
     private PedidoSalaRepository pedidoSalaRepository;
+
+    /** Fuso da regra de prazo padrão (SCRUM-234), no qual o servidor registra os pedidos. */
+    private static final ZoneId FUSO_UNIDADE = ZoneId.of("America/Fortaleza");
 
     private final HttpClient client = HttpClient.newHttpClient();
     private long aulaId;
@@ -51,7 +55,7 @@ class PedidoSalaControllerTests {
     /** SCRUM-233: o pedido guarda a chegada original do e-mail e, à parte, quando foi digitado. */
     @Test
     void deveGuardarRecebimentoOriginalEMomentoDoRegistro() throws Exception {
-        LocalDateTime antes = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        LocalDateTime antes = LocalDateTime.now(FUSO_UNIDADE).truncatedTo(ChronoUnit.SECONDS);
         var criado = request("POST", "/pedidos-sala", "{\"aulaId\":" + aulaId + ",\"solicitante\":\"Coordenação\","
                 + "\"necessidade\":\"Sala com projetor\",\"recebidoEm\":\"2026-12-01T09:15:00\"}");
 
@@ -64,7 +68,7 @@ class PedidoSalaControllerTests {
 
         var salvo = pedidoSalaRepository.findAll().getFirst();
         assertThat(salvo.getRecebidoEm()).isEqualTo(LocalDateTime.parse("2026-12-01T09:15:00"));
-        assertThat(salvo.getRegistradoEm()).isAfterOrEqualTo(antes).isBeforeOrEqualTo(LocalDateTime.now());
+        assertThat(salvo.getRegistradoEm()).isAfterOrEqualTo(antes).isBeforeOrEqualTo(LocalDateTime.now(FUSO_UNIDADE));
     }
 
     /** Sem o recebimento informado, o pedido considera que chegou no momento em que foi digitado. */

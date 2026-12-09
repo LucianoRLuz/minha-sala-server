@@ -10,5 +10,8 @@ public record PedidoSalaPendenteResponse(
         String necessidade,
         StatusPedido status,
         LocalDateTime recebidoEm,
-        LocalDateTime registradoEm
+        LocalDateTime registradoEm,
+        Long regraPrazoId,
+        LocalDateTime prazoLimite,
+        boolean tardio
 ) {}

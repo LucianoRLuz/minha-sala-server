@@ -49,4 +49,17 @@ public class PedidoSala {
     /** Quando o pedido foi digitado no sistema. Definido pelo servidor e nunca alterado. */
     @Column(name = "registrado_em", nullable = false, updatable = false)
     private LocalDateTime registradoEm;
+
+    /** Regra de prazo vigente quando o pedido foi registrado. Pedidos anteriores à SCRUM-234 não têm. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "regra_prazo_id", updatable = false)
+    private RegraPrazoPedido regraPrazo;
+
+    /** Limite calculado pela regra para a semana da aula, no fuso da unidade. */
+    @Column(name = "prazo_limite", updatable = false)
+    private LocalDateTime prazoLimite;
+
+    /** Recebido depois do limite. O pedido continua aceito; a marcação só o identifica. */
+    @Column(nullable = false, updatable = false)
+    private boolean tardio;
 }
