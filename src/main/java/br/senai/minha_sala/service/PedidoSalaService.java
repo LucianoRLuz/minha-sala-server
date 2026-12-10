@@ -13,10 +13,12 @@ import br.senai.minha_sala.dto.RecusarLotePedidoSalaRequest;
 import br.senai.minha_sala.model.Aula;
 import br.senai.minha_sala.model.LotePedidoSala;
 import br.senai.minha_sala.model.PedidoSala;
+import br.senai.minha_sala.model.RegraPrazoPedido;
 import br.senai.minha_sala.model.StatusPedido;
 import br.senai.minha_sala.repository.AulaRepository;
 import br.senai.minha_sala.repository.LotePedidoSalaRepository;
 import br.senai.minha_sala.repository.PedidoSalaRepository;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -40,15 +42,21 @@ public class PedidoSalaService {
     private final LotePedidoSalaRepository lotePedidoSalaRepository;
     private final AulaRepository aulaRepository;
     private final SalaService salaService;
+    private final PrazoPedidoService prazoPedidoService;
+    private final Clock relogio;
 
     public PedidoSalaService(PedidoSalaRepository pedidoSalaRepository,
                              LotePedidoSalaRepository lotePedidoSalaRepository,
                              AulaRepository aulaRepository,
-                             SalaService salaService) {
+                             SalaService salaService,
+                             PrazoPedidoService prazoPedidoService,
+                             Clock relogio) {
         this.pedidoSalaRepository = pedidoSalaRepository;
         this.lotePedidoSalaRepository = lotePedidoSalaRepository;
         this.aulaRepository = aulaRepository;
         this.salaService = salaService;
+        this.prazoPedidoService = prazoPedidoService;
+        this.relogio = relogio;
     }
 
     /** Lista os pedidos de sala cadastrados, opcionalmente filtrados por status. */
@@ -81,12 +89,15 @@ public class PedidoSalaService {
         LocalTime inicio = (dados.inicio() != null) ? dados.inicio() : aula.getInicio();
         LocalTime fim = (dados.fim() != null) ? dados.fim() : aula.getFim();
 
-        // O momento da digitação é sempre do servidor; o recebimento original vem do e-mail, se informado.
-        LocalDateTime registradoEm = LocalDateTime.now();
+        // As datas ficam no fuso da unidade. A digitação é sempre do servidor; o recebimento vem do e-mail, se informado.
+        RegraPrazoPedido regra = prazoPedidoService.regraVigente();
+        LocalDateTime registradoEm = regra.agora(relogio);
         LocalDateTime recebidoEm = dados.recebidoEm() != null ? dados.recebidoEm() : registradoEm;
-
+        // Pedido tardio não é bloqueado: é aceito e apenas marcado, junto com a regra e o limite usados.
+        // O prazo é calculado pela data do pedido, que pode ser diferente da data da aula.
         PedidoSala pedido = new PedidoSala(null, null, aula, data, inicio, fim,
-                dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE, recebidoEm, registradoEm);
+                dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE, recebidoEm, registradoEm,
+                regra, regra.limiteParaAula(data), regra.isTardio(recebidoEm, data));
         return toResponse(pedidoSalaRepository.save(pedido));
     }
 
@@ -146,7 +157,8 @@ public class PedidoSalaService {
                 new LotePedidoSala(null, dados.solicitante(), dados.necessidade())
         );
 
-        LocalDateTime registradoEm = LocalDateTime.now();
+        RegraPrazoPedido regra = prazoPedidoService.regraVigente();
+        LocalDateTime registradoEm = regra.agora(relogio);
         Set<SlotChave> slots = new HashSet<>();
         List<PedidoSala> pedidos = new ArrayList<>();
         for (ItemLotePedidoSalaRequest item : dados.itens()) {
@@ -160,7 +172,8 @@ public class PedidoSalaService {
                         "O lote contém itens duplicados para a mesma aula, data e horário");
             }
             pedidos.add(new PedidoSala(null, lote, aula, data, inicio, fim,
-                    dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE, registradoEm, registradoEm));
+                    dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE, registradoEm, registradoEm,
+                    regra, regra.limiteParaAula(data), regra.isTardio(registradoEm, data)));
         }
 
         List<PedidoSala> salvos = pedidoSalaRepository.saveAll(pedidos);
@@ -265,7 +278,10 @@ public class PedidoSalaService {
                 pedido.getNecessidade(),
                 pedido.getStatus(),
                 pedido.getRecebidoEm(),
-                pedido.getRegistradoEm()
+                pedido.getRegistradoEm(),
+                regraPrazoId(pedido),
+                pedido.getPrazoLimite(),
+                pedido.isTardio()
         );
     }
 
@@ -282,8 +298,15 @@ public class PedidoSalaService {
                 pedido.getNecessidade(),
                 pedido.getStatus(),
                 pedido.getRecebidoEm(),
-                pedido.getRegistradoEm()
+                pedido.getRegistradoEm(),
+                regraPrazoId(pedido),
+                pedido.getPrazoLimite(),
+                pedido.isTardio()
         );
+    }
+
+    private static Long regraPrazoId(PedidoSala pedido) {
+        return pedido.getRegraPrazo() == null ? null : pedido.getRegraPrazo().getId();
     }
 
     private LotePedidoSalaResponse toLoteResponse(LotePedidoSala lote, List<PedidoSala> pedidos) {
