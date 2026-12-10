@@ -1,14 +1,21 @@
 package br.senai.minha_sala.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 public record PedidoSalaRequest(
         @NotNull(message = "A aula deve ser informada")
         @Positive(message = "O ID da aula deve ser positivo")
         Long aulaId,
+
+        LocalDate data,
+        LocalTime inicio,
+        LocalTime fim,
 
         @NotBlank(message = "O solicitante deve ser informado")
         @Size(max = 255, message = "O solicitante deve ter no máximo 255 caracteres")
@@ -21,5 +28,15 @@ public record PedidoSalaRequest(
     public PedidoSalaRequest {
         if (solicitante != null) solicitante = solicitante.strip();
         if (necessidade != null) necessidade = necessidade.strip();
+    }
+
+    @AssertTrue(message = "Os horários de início e fim devem ser informados em conjunto")
+    public boolean isIntervaloCompleto() {
+        return (inicio == null) == (fim == null);
+    }
+
+    @AssertTrue(message = "O horário de fim deve ser posterior ao horário de início")
+    public boolean isFimPosteriorAoInicio() {
+        return inicio == null || fim == null || fim.isAfter(inicio);
     }
 }

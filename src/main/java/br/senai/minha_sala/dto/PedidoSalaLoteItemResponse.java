@@ -1,0 +1,14 @@
+package br.senai.minha_sala.dto;
+
+import br.senai.minha_sala.model.StatusPedido;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+public record PedidoSalaLoteItemResponse(
+        Long id,
+        AulaResponse aula,
+        LocalDate data,
+        LocalTime inicio,
+        LocalTime fim,
+        StatusPedido status
+) {}
