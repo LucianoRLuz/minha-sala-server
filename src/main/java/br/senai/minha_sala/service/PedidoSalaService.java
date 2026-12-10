@@ -18,6 +18,7 @@ import br.senai.minha_sala.repository.AulaRepository;
 import br.senai.minha_sala.repository.LotePedidoSalaRepository;
 import br.senai.minha_sala.repository.PedidoSalaRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -80,8 +81,12 @@ public class PedidoSalaService {
         LocalTime inicio = (dados.inicio() != null) ? dados.inicio() : aula.getInicio();
         LocalTime fim = (dados.fim() != null) ? dados.fim() : aula.getFim();
 
+        // O momento da digitação é sempre do servidor; o recebimento original vem do e-mail, se informado.
+        LocalDateTime registradoEm = LocalDateTime.now();
+        LocalDateTime recebidoEm = dados.recebidoEm() != null ? dados.recebidoEm() : registradoEm;
+
         PedidoSala pedido = new PedidoSala(null, null, aula, data, inicio, fim,
-                dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE);
+                dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE, recebidoEm, registradoEm);
         return toResponse(pedidoSalaRepository.save(pedido));
     }
 
@@ -141,6 +146,7 @@ public class PedidoSalaService {
                 new LotePedidoSala(null, dados.solicitante(), dados.necessidade())
         );
 
+        LocalDateTime registradoEm = LocalDateTime.now();
         Set<SlotChave> slots = new HashSet<>();
         List<PedidoSala> pedidos = new ArrayList<>();
         for (ItemLotePedidoSalaRequest item : dados.itens()) {
@@ -154,7 +160,7 @@ public class PedidoSalaService {
                         "O lote contém itens duplicados para a mesma aula, data e horário");
             }
             pedidos.add(new PedidoSala(null, lote, aula, data, inicio, fim,
-                    dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE));
+                    dados.solicitante(), dados.necessidade(), StatusPedido.PENDENTE, registradoEm, registradoEm));
         }
 
         List<PedidoSala> salvos = pedidoSalaRepository.saveAll(pedidos);
@@ -257,7 +263,9 @@ public class PedidoSalaService {
                 pedido.getFim(),
                 pedido.getSolicitante(),
                 pedido.getNecessidade(),
-                pedido.getStatus()
+                pedido.getStatus(),
+                pedido.getRecebidoEm(),
+                pedido.getRegistradoEm()
         );
     }
 
@@ -272,7 +280,9 @@ public class PedidoSalaService {
                 pedido.getFim(),
                 pedido.getSolicitante(),
                 pedido.getNecessidade(),
-                pedido.getStatus()
+                pedido.getStatus(),
+                pedido.getRecebidoEm(),
+                pedido.getRegistradoEm()
         );
     }
 

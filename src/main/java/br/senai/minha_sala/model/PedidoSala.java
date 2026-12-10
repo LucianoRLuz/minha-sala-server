@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -55,4 +56,12 @@ public class PedidoSala {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatusPedido status;
+
+    /** Quando a mensagem com o pedido chegou (por exemplo, o e-mail recebido pela secretaria). */
+    @Column(name = "recebido_em", nullable = false)
+    private LocalDateTime recebidoEm;
+
+    /** Quando o pedido foi digitado no sistema. Definido pelo servidor e nunca alterado. */
+    @Column(name = "registrado_em", nullable = false, updatable = false)
+    private LocalDateTime registradoEm;
 }
