@@ -113,6 +113,36 @@ Todo notebook novo começa como `OPERACIONAL`. Os status possíveis são `OPERAC
 
 Use `GET /notebooks?status=OPERACIONAL` para obter apenas as unidades que podem ser oferecidas em uma nova reserva. Status ausente ou inválido retorna 400.
 
+## API de pedidos de sala
+
+| Método | Rota | Resultado |
+| --- | --- | --- |
+| GET | `/pedidos-sala` | Lista de pedidos, com filtro opcional `?status=PENDENTE\|APROVADO\|REJEITADO` (200) |
+| GET | `/pedidos-sala/pendentes` | Lista de pedidos pendentes com os dados da aula (200) |
+| GET | `/pedidos-sala/{id}` | Consulta pedido por ID (200) |
+| POST | `/pedidos-sala` | Criação de pedido separado por horário (201 e cabeçalho Location) |
+| POST | `/pedidos-sala/{id}/aprovar` | Aprova o pedido na sala informada e ocupa a grade (200) |
+| POST | `/pedidos-sala/{id}/recusar` | Recusa o pedido pendente sem ocupar a grade (200) |
+| POST | `/pedidos-sala/lotes` | Criação de lote de pedidos separados por data e horário (201 e cabeçalho Location) |
+| GET | `/pedidos-sala/lotes` | Lista todos os lotes e suas ocorrências (200) |
+| GET | `/pedidos-sala/lotes/{loteId}` | Consulta lote por ID e suas ocorrências (200) |
+| POST | `/pedidos-sala/lotes/{loteId}/recusar` | Recusa ocorrências pendentes do lote (todas ou por `datas`/`horarios`) (200) |
+
+Cada pedido possui `data`, `inicio` e `fim` próprios (herdados da aula quando omitidos na criação). Uma mesma aula pode ter múltiplos pedidos em horários diferentes, mas apenas um deles pode ser aprovado e ocupar a grade; tentar aprovar um segundo pedido da mesma aula retorna `409 Conflict`.
+
+Para recusar apenas datas ou horários específicos de um lote sem cancelar outras ocorrências já aprovadas:
+
+```json
+{
+  "datas": ["2026-12-11"],
+  "horarios": [
+    {"data": "2026-12-10", "inicio": "10:00", "fim": "12:00"}
+  ]
+}
+```
+
+Se o corpo ou `datas` e `horarios` forem omitidos, todas as ocorrências `PENDENTE` do lote são recusadas, preservando as `APROVADO`. Apenas pedidos `PENDENTE` podem ser recusados (`409 Conflict` para `APROVADO` ou `REJEITADO`).
+
 ## Desenvolvimento
 
 Use o JDK 25 com `JAVA_HOME` configurado. Para o PostgreSQL, também é necessário ter o Docker em execução com o Docker Compose disponível (`docker compose version`). Execute os comandos a partir da raiz do repositório.

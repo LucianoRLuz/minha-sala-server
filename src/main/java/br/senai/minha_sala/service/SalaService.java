@@ -186,10 +186,26 @@ public class SalaService {
     /** Registra uma aula em uma sala, confirmando a ocupação no horário cadastrado. */
     @Transactional
     public OcupacaoResponse registrarAulaEmSala(Long salaId, Long aulaId) {
+        return registrarAulaEmSala(salaId, aulaId, null, null, null);
+    }
+
+    /** Registra uma aula em uma sala no dia e intervalo especificados, ou no horário da aula quando omitidos. */
+    @Transactional
+    public OcupacaoResponse registrarAulaEmSala(Long salaId, Long aulaId,
+                                                LocalDate dataEspecifica,
+                                                LocalTime inicioEspecifico,
+                                                LocalTime fimEspecifico) {
         Aula aula = aulaRepository.findByIdForUpdate(aulaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aula não encontrada"));
         Sala sala = salaRepository.findByIdForUpdate(salaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sala não encontrada"));
+
+        LocalDate data = (dataEspecifica != null) ? dataEspecifica : aula.getData();
+        LocalTime inicio = (inicioEspecifico != null) ? inicioEspecifico : aula.getInicio();
+        LocalTime fim = (fimEspecifico != null) ? fimEspecifico : aula.getFim();
+        if (!fim.isAfter(inicio)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O horário de fim deve ser posterior ao início");
+        }
 
         Optional<Ocupacao> ocupacaoExistente = ocupacaoRepository.findByAulaId(aulaId);
         if (ocupacaoExistente.isPresent()) {
@@ -197,6 +213,12 @@ public class SalaService {
             if (!existente.getSala().getId().equals(salaId)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "A aula já está registrada em outra sala");
+            }
+            if (!existente.getData().equals(data)
+                    || !existente.getInicio().equals(inicio)
+                    || !existente.getFim().equals(fim)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "A aula já está registrada em outro horário");
             }
             return toOcupacaoResponse(existente);
         }
@@ -212,9 +234,6 @@ public class SalaService {
         }
 
         validarRecursoObrigatorio(sala, aula.getRecursoObrigatorio());
-        LocalDate data = aula.getData();
-        LocalTime inicio = aula.getInicio();
-        LocalTime fim = aula.getFim();
 
         // Verifica se a sala está bloqueada nesta data
         if (!bloqueioRepository.buscarIdsSalasBloqueadas(data, inicio, fim, salaId).isEmpty()) {

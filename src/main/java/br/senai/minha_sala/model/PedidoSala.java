@@ -11,7 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,9 +30,22 @@ public class PedidoSala {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lote_id")
+    private LotePedidoSala lote;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "aula_id", nullable = false)
     private Aula aula;
+
+    @Column(name = "data", nullable = false)
+    private LocalDate data;
+
+    @Column(nullable = false)
+    private LocalTime inicio;
+
+    @Column(nullable = false)
+    private LocalTime fim;
 
     @Column(nullable = false, length = 255)
     private String solicitante;
